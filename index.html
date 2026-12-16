@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#6d5efc">
+<title>Школьный дневник</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%236d5efc'/><stop offset='1' stop-color='%23a855f7'/></linearGradient></defs><rect width='64' height='64' rx='15' fill='url(%23g)'/><rect x='16' y='13' width='32' height='40' rx='5' fill='%23fff'/><rect x='16' y='13' width='9' height='40' rx='5' fill='%23e9e5ff'/><g stroke='%236d5efc' stroke-width='2.6' stroke-linecap='round'><line x1='30' y1='25' x2='42' y2='25'/><line x1='30' y1='33' x2='42' y2='33'/><line x1='30' y1='41' x2='38' y2='41'/></g></svg>">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root{
+  --accent:#6d5efc;
+  --accent2:#a855f7;
+  --ink:#1f2340;
+  --muted:#667085;
+  --line:#eef0f5;
+  --card:rgba(255,255,255,.74);
+  --radius:24px;
+}
+html{scroll-behavior:smooth;}
+body{
+  font-family: ui-sans-serif, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color:var(--ink);
+  line-height:1.55;
+  min-height:100vh;
+  background:
+    radial-gradient(1100px 520px at 8% -8%, #c7d2fe 0%, transparent 60%),
+    radial-gradient(900px 480px at 108% 4%, #fbcfe8 0%, transparent 55%),
+    linear-gradient(160deg,#eef2ff 0%,#f5f3ff 45%,#fae8ff 100%);
+  background-attachment:fixed;
+  overflow-x:hidden;
+}
+body::before,body::after{
+  content:''; position:fixed; border-radius:50%; filter:blur(70px);
+  opacity:.55; z-index:0; pointer-events:none;
+}
+body::before{width:420px;height:420px;left:-140px;top:-90px;background:linear-gradient(135deg,#818cf8,#c084fc);animation:float1 15s ease-in-out infinite;}
+body::after{width:480px;height:480px;right:-150px;bottom:-130px;background:linear-gradient(135deg,#f0abfc,#a5b4fc);animation:float2 19s ease-in-out infinite;}
+@keyframes float1{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,40px)}}
+@keyframes float2{0%,100%{transform:translate(0,0)}50%{transform:translate(-40px,-30px)}}
+
+.app-container{max-width:760px;margin:0 auto;padding:22px;position:relative;z-index:1;}
+.app-header{
+  display:none;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 20px;margin-bottom:22px;
+  background:var(--card);backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.7);border-radius:20px;
+  box-shadow:0 18px 40px -24px rgba(76,29,149,.5);
+}
+.header-left h1{
+  font-size:1.15rem;letter-spacing:-.01em;font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.header-right{display:flex;align-items:center;gap:10px;}
+.user-chip{display:flex;align-items:center;gap:8px;font-weight:700;color:#374151;font-size:.92rem;}
+.user-chip .dot{
+  width:28px;height:28px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:.9rem;font-weight:800;
+}
+.page{display:none;}
+.page.active{display:block;animation:fadeUp .35s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.auth-card,.setup-card,.schedule-card,.diary-card,.list-card{
+  background:var(--card);backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.7);
+  border-radius:var(--radius);
+  padding:34px 30px;
+  box-shadow:0 30px 70px -40px rgba(76,29,149,.6), 0 2px 6px rgba(17,24,39,.04);
+}
+.auth-card{max-width:440px;margin:0 auto;padding:24px 30px;}
+.auth-form .field{margin-bottom:12px;}
+
+/* 3D cube */
+.hero3d{display:flex;justify-content:center;margin-bottom:12px;}
+.scene{width:88px;height:88px;perspective:780px;filter:drop-shadow(0 22px 26px rgba(124,58,237,.35));}
+.cube{position:relative;width:88px;height:88px;transform-style:preserve-3d;animation:spinCube 14s linear infinite;}
+.cube .face{
+  position:absolute;width:88px;height:88px;border-radius:18px;
+  display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:inset 0 0 34px rgba(255,255,255,.22);
+}
+.f1{transform:translateZ(44px);}
+.f2{transform:rotateY(180deg) translateZ(44px);}
+.f3{transform:rotateY(90deg) translateZ(44px);}
+.f4{transform:rotateY(-90deg) translateZ(44px);}
+.f5{transform:rotateX(90deg) translateZ(44px);}
+.f6{transform:rotateX(-90deg) translateZ(44px);}
+@keyframes spinCube{from{transform:rotateX(-22deg) rotateY(0)}to{transform:rotateX(-22deg) rotateY(360deg)}}
+
+.auth-tabs{display:flex;gap:8px;margin-bottom:18px;background:rgba(255,255,255,.5);padding:6px;border-radius:14px;}
+.tab{flex:1;padding:10px;border:none;border-radius:10px;background:transparent;color:var(--muted);font-weight:700;font-size:.92rem;cursor:pointer;transition:.25s;font-family:inherit;}
+.tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 10px 20px -10px rgba(109,94,252,.9);}
+
+.auth-form{display:none;}
+.auth-form.active{display:block;}
+.field{margin-bottom:16px;}
+label{display:block;margin-bottom:7px;font-weight:600;font-size:.85rem;color:#4b5563;}
+input[type="text"],input[type="email"],input[type="password"],input[type="time"],select,textarea{
+  width:100%;padding:12px 14px;border:1.5px solid #e5e7eb;border-radius:12px;
+  font-size:1rem;background:#fff;color:var(--ink);outline:none;transition:.2s;font-family:inherit;
+}
+input::placeholder,textarea::placeholder{color:#9aa1ac;}
+input:focus,select:focus,textarea:focus{border-color:#a5b4fc;box-shadow:0 0 0 4px rgba(109,94,252,.15);}
+textarea{min-height:64px;resize:vertical;}
+
+.btn{
+  border:none;border-radius:12px;font-weight:700;font-size:.95rem;padding:12px 18px;
+  cursor:pointer;transition:.22s;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font-family:inherit;text-align:center;
+}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 14px 26px -14px rgba(124,58,237,.9);}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 20px 34px -16px rgba(124,58,237,.95);}
+.btn-primary:active{transform:translateY(0);}
+.btn-success{background:linear-gradient(135deg,#10b981,#059669);color:#fff;box-shadow:0 14px 26px -14px rgba(16,185,129,.9);}
+.btn-success:hover{transform:translateY(-2px);}
+.btn-outline{background:#fff;color:var(--accent);border:1.5px solid #d6d3f5;}
+.btn-outline:hover{background:#f4f2ff;}
+.btn-danger{background:linear-gradient(135deg,#fb7185,#ef4444);color:#fff;box-shadow:0 12px 22px -12px rgba(239,68,68,.8);}
+.btn-danger:hover{transform:translateY(-2px);}
+.btn-danger-soft{background:#fff;color:#b91c1c;border:1.5px solid #fecaca;box-shadow:none;}
+.btn-danger-soft:hover{background:#fef2f2;}
+.btn-block{width:100%;}
+.mt-3{margin-top:16px;}
+.link{background:none;border:none;color:var(--accent);cursor:pointer;text-decoration:none;font-weight:700;padding:0;font-size:inherit;font-family:inherit;}
+.link:hover{text-decoration:underline;}
+.auth-hint{margin-top:16px;font-size:.9rem;color:var(--muted);text-align:center;}
+.consent-field{margin-bottom:8px;}
+.check-line{display:flex;align-items:center;gap:8px;font-weight:500;font-size:.82rem;color:#4b5563;cursor:pointer;margin-bottom:2px;}
+.check-line input{width:16px;height:16px;accent-color:var(--accent);flex:0 0 auto;}
+.consent-field .link{font-size:.8rem;padding:0;}
+.policy{margin-bottom:14px;padding:10px 12px;border:1px dashed #e5e7eb;border-radius:10px;background:#fafafa;font-size:.78rem;color:var(--muted);line-height:1.5;max-height:210px;overflow:auto;}
+.policy summary{cursor:pointer;font-weight:700;color:var(--ink);}
+.policy p{margin:8px 0 0;}
+.subtitle{margin-bottom:20px;color:var(--muted);font-size:.95rem;}
+
+.days-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;margin-bottom:16px;}
+.day-btn{
+  padding:14px 8px;border:1.5px solid #e5e7eb;background:#fff;border-radius:14px;
+  font-weight:700;color:#374151;cursor:pointer;transition:.2s;line-height:1.2;
+}
+.day-btn b{display:block;font-size:1.3rem;}
+.day-btn span{font-size:.76rem;color:#9aa1ac;font-weight:600;}
+.day-btn:hover{border-color:#c7d2fe;transform:translateY(-2px);}
+.day-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff;box-shadow:0 14px 26px -14px rgba(124,58,237,.9);}
+.day-btn.active b,.day-btn.active span{color:#fff;}
+.setup-hint{text-align:center;color:var(--muted);margin-bottom:18px;font-size:.95rem;}
+.setup-hint b{color:var(--accent);}
+.setup-label{margin:16px 0 10px;font-weight:700;font-size:.9rem;color:#4b5563;}
+.week-picker{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;}
+.week-btn{
+  padding:12px 10px;border:1.5px solid #e5e7eb;background:#fff;border-radius:14px;
+  font-weight:700;color:#374151;cursor:pointer;transition:.2s;line-height:1.2;font-family:inherit;
+}
+.week-btn b{display:block;font-size:1.15rem;}
+.week-btn span{font-size:.76rem;color:#9aa1ac;font-weight:600;}
+.week-btn:hover{border-color:#c7d2fe;transform:translateY(-2px);}
+.week-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff;box-shadow:0 14px 26px -14px rgba(124,58,237,.9);}
+.week-btn.active b,.week-btn.active span{color:#fff;}
+
+.page-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;}
+.page-header h2{font-size:1.4rem;letter-spacing:-.02em;}
+.header-actions{display:flex;gap:8px;flex-wrap:wrap;}
+
+.days-nav{display:flex;gap:8px;overflow-x:auto;margin-bottom:18px;padding-bottom:6px;scrollbar-width:none;}
+.days-nav::-webkit-scrollbar{display:none;}
+.week-nav{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.week-tab{
+  padding:8px 16px;border:1.5px solid #d6d3f5;background:#fff;border-radius:10px;
+  font-weight:700;color:var(--accent);cursor:pointer;font-size:.85rem;font-family:inherit;transition:.2s;white-space:nowrap;
+}
+.week-tab:hover{background:#f4f2ff;}
+.week-tab.active{background:#eef2ff;border-color:var(--accent);box-shadow:0 8px 16px -12px rgba(109,94,252,.9);}
+.day-tab{
+  padding:9px 16px;border:1.5px solid #e5e7eb;background:#fff;border-radius:999px;
+  font-weight:700;color:#4b5563;cursor:pointer;white-space:nowrap;transition:.2s;font-size:.9rem;font-family:inherit;
+}
+.day-tab:hover{border-color:#c7d2fe;}
+.day-tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent;box-shadow:0 10px 20px -12px rgba(124,58,237,.9);}
+
+.lessons-container{background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;}
+.lesson-head{
+  display:grid;grid-template-columns:118px 1.4fr .9fr 1.3fr 34px;gap:10px;
+  padding:0 2px 8px;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:#9aa1ac;font-weight:700;
+}
+.lesson-row{display:grid;grid-template-columns:118px 1.4fr .9fr 1.3fr 34px;gap:10px;align-items:center;margin-bottom:10px;}
+.lesson-row:last-child{margin-bottom:0;}
+.add-lesson{
+  width:100%;padding:12px;border:1.5px dashed #c7d2fe;background:rgba(238,242,255,.6);
+  color:var(--accent);border-radius:12px;font-weight:700;cursor:pointer;transition:.2s;font-family:inherit;
+}
+.add-lesson:hover{background:#eef2ff;border-color:var(--accent);}
+.remove-lesson{
+  width:34px;height:34px;border:none;border-radius:10px;background:#fee2e2;color:#ef4444;
+  font-size:1.2rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;
+}
+.remove-lesson:hover{background:#fecaca;transform:scale(1.06);}
+
+.day-selector{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:20px;}
+.day-selector label{font-weight:700;color:#4b5563;margin:0;}
+.day-selector select{width:auto;min-width:170px;padding:10px 14px;}
+.diary-filters{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:18px;}
+.diary-filters .day-selector{margin-bottom:0;}
+.today-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:.88rem;margin-bottom:14px;}
+.today-hint b{color:var(--ink);}
+.today-hint .btn{padding:7px 13px;font-size:.8rem;}
+.badge-today{display:inline-block;background:#e8f7ee;color:#15803d;padding:4px 11px;border-radius:999px;font-weight:700;font-size:.8rem;}
+.diary-items{display:flex;flex-direction:column;gap:12px;}
+.diary-item{
+  display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 12px 30px -24px rgba(17,24,39,.5);
+}
+.diary-item-name{font-weight:800;font-size:1.05rem;margin-bottom:2px;color:var(--ink);}
+.diary-item-meta{color:var(--muted);font-size:.85rem;}
+.diary-item-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.diary-item-actions .btn{padding:9px 14px;font-size:.85rem;}
+.setup-note{color:var(--muted);font-size:.82rem;margin:-6px 0 14px;}
+
+.table-wrap{background:#fff;border:1px solid var(--line);border-radius:16px;overflow-x:auto;box-shadow:0 12px 30px -24px rgba(17,24,39,.45);}
+.dtable{width:100%;border-collapse:collapse;min-width:520px;font-size:.95rem;}
+.dtable th{
+  text-align:left;padding:12px 16px;background:#f8f7ff;border-bottom:1px solid var(--line);
+  font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:#9aa1ac;font-weight:700;white-space:nowrap;
+}
+.dtable td{padding:13px 16px;border-bottom:1px solid #f1f2f6;color:#3f3d56;vertical-align:middle;}
+.dtable tbody tr:last-child td{border-bottom:none;}
+.dtable tbody tr:hover{background:#fafaff;}
+.dtable .num{width:46px;color:#9aa1ac;font-weight:700;}
+.dtable .time{color:var(--accent);font-weight:700;white-space:nowrap;}
+.dtable .subj{font-weight:800;color:var(--ink);}
+.dtable .muted{color:#b0b5c0;}
+.empty-state{text-align:center;color:var(--muted);padding:44px 20px;}
+.empty-state .emoji{display:block;font-size:2.2rem;margin-bottom:10px;}
+
+#user-avatar{background-size:cover;background-position:center;overflow:hidden;}
+
+@media (max-width:640px){
+  .app-container{padding:14px;}
+  .auth-card,.setup-card,.schedule-card,.diary-card,.list-card{padding:22px 18px;}
+  .days-picker{grid-template-columns:repeat(3,1fr);}
+  .lesson-head{display:none;}
+  .lesson-row{grid-template-columns:1fr;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;}
+  .remove-lesson{width:100%;height:auto;padding:9px;font-size:1rem;}
+  .header-left h1{font-size:1rem;}
+}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <header class="app-header" id="app-header">
+    <div class="header-left"><h1>📓 Мой дневник</h1></div>
+    <div class="header-right">
+      <span class="user-chip"><span class="dot" id="user-avatar">📓</span><span id="user-name">Пользователь</span></span>
+      <button class="btn btn-danger" id="btn-logout">Выход</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- AUTH -->
+    <section class="page active" id="page-auth">
+      <div class="auth-card">
+        <div class="hero3d">
+          <div class="scene"><div class="cube">
+            <div class="face f1">📖</div>
+            <div class="face f2">✨</div>
+            <div class="face f3">📚</div>
+            <div class="face f4">🎓</div>
+            <div class="face f5">⭐</div>
+            <div class="face f6">📝</div>
+          </div></div>
+        </div>
+        <div class="auth-tabs">
+          <button class="tab active" id="tab-login">Войти</button>
+          <button class="tab" id="tab-register">Регистрация</button>
+        </div>
+        <form id="form-login" class="auth-form active">
+          <h2>Вход в дневник</h2>
+          <div class="field"><label>Gmail</label><input type="email" id="login-email" placeholder="name@gmail.com" autocomplete="email"></div>
+          <div class="field"><label>Пароль</label><input type="password" id="login-pass" placeholder="Введите пароль" autocomplete="current-password"></div>
+          <button type="submit" class="btn btn-primary btn-block">Войти</button>
+          <p class="auth-hint">Ещё нет аккаунта? <button type="button" class="link" id="show-register">Создать</button></p>
+        </form>
+        <form id="form-register" class="auth-form">
+          <h2>Регистрация</h2>
+          <div class="field"><label>Ваше имя</label><input type="text" id="reg-name" placeholder="Как вас зовут"></div>
+          <div class="field"><label>Gmail</label><input type="email" id="reg-email" placeholder="name@gmail.com" autocomplete="email"></div>
+          <div class="field"><label>Пароль</label><input type="password" id="reg-pass" placeholder="Придумайте пароль" autocomplete="new-password"></div>
+          <div class="field consent-field">
+            <label class="check-line"><input type="checkbox" id="reg-consent"> <span>Согласен(на) на обработку персональных данных</span></label>
+            <label class="check-line"><input type="checkbox" id="reg-age"> <span>Мне исполнилось 14 лет (или есть согласие родителя/опекуна)</span></label>
+            <button type="button" class="link" id="show-policy">Читать политику</button>
+          </div>
+          <details class="policy" id="policy">
+            <summary>Политика обработки персональных данных (кратко)</summary>
+            <p>Что обрабатывается: ваше имя, адрес Gmail и пароль (только в виде хэша PBKDF2 со случайной солью), а также расписание и содержимое дневников.</p>
+            <p>Цель: предоставить вам дневник и вход в него. Данные хранятся только в вашем браузере (localStorage), не передаются на сервер и не доступны третьим лицам.</p>
+            <p>Срок хранения: до удаления аккаунта или очистки данных браузера. Вы можете удалить аккаунт и все свои данные кнопкой «Удалить аккаунт» в дневнике — это равносильно отзыву согласия.</p>
+            <p>Права: доступ к своим данным, исправление и удаление. Для этого используйте интерфейс дневника или очистите данные сайта в браузере.</p>
+            <p>Сайт не собирает биометрию, здоровье и другие особые категории данных, не использует аналитику и не передаёт данные за пределы устройства.</p>
+            <p>Возраст: сайт предназначен для пользователей от 14 лет. Пользователи младше 14 лет могут регистрироваться только с согласия родителя или опекуна; пользователи 14–18 лет дают согласие самостоятельно.</p>
+          </details>
+          <button type="submit" class="btn btn-primary btn-block">Зарегистрироваться</button>
+          <p class="auth-hint">Уже есть аккаунт? <button type="button" class="link" id="show-login">Войти</button></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- SETUP -->
+    <section class="page" id="page-setup">
+      <div class="setup-card">
+        <h2 id="setup-title">Новый дневник</h2>
+        <p class="subtitle" id="setup-subtitle">Название и параметры расписания</p>
+        <div class="field">
+          <label>Название дневника</label>
+          <input type="text" id="diary-name" placeholder="Например: Мой дневник" maxlength="40" autocomplete="off">
+        </div>
+        <p class="setup-label">Сколько дней в неделю вы учитесь</p>
+        <div class="days-picker" id="days-picker"></div>
+        <p class="setup-label">Расписание составлено на</p>
+        <div class="week-picker" id="weeks-picker"></div>
+        <div id="anchor-block" style="display:none;">
+          <p class="setup-label">Какая неделя идёт сейчас?</p>
+          <div class="week-picker" id="anchor-picker"></div>
+          <p class="setup-note">Дальше недели будут чередоваться автоматически по календарю.</p>
+        </div>
+        <div class="setup-hint" id="setup-hint">Выберите количество учебных дней</div>
+        <button class="btn btn-primary btn-block" id="btn-save-setup">Создать дневник</button>
+        <button class="btn btn-outline btn-block mt-3" id="btn-cancel-setup">Отмена</button>
+      </div>
+    </section>
+
+    <!-- MY DIARIES -->
+    <section class="page" id="page-list">
+      <div class="list-card">
+        <div class="page-header">
+          <h2>Мои дневники</h2>
+          <button class="btn btn-primary" id="btn-new-diary">+ Создать дневник</button>
+        </div>
+        <div class="diary-items" id="diary-items"></div>
+        <div class="empty-state" id="list-empty" style="display:none;">
+          <span class="emoji">📚</span>Пока нет дневников. Нажмите «+ Создать дневник».
+        </div>
+        <button class="btn btn-danger-soft mt-3 delete-account-btn">Удалить аккаунт и все данные</button>
+      </div>
+    </section>
+
+    <!-- SCHEDULE -->
+    <section class="page" id="page-schedule">
+      <div class="schedule-card">
+        <div class="page-header"><h2>Расписание уроков</h2><button class="btn btn-outline" id="btn-back-setup">Назад</button></div>
+        <p class="subtitle">Заполните расписание для каждого дня</p>
+        <div class="week-nav" id="week-nav"></div>
+        <div class="days-nav" id="days-nav"></div>
+        <div class="day-editor" id="day-editor"></div>
+        <button class="btn btn-success btn-block mt-3" id="btn-save-schedule">Сохранить расписание</button>
+      </div>
+    </section>
+
+    <!-- DIARY -->
+    <section class="page" id="page-diary">
+      <div class="diary-card">
+        <div class="page-header">
+          <h2 id="diary-title">Дневник</h2>
+          <div class="header-actions">
+            <button class="btn btn-outline" id="btn-diaries">Дневники</button>
+            <button class="btn btn-outline" id="btn-edit-schedule">Редактировать расписание</button>
+          </div>
+        </div>
+        <div class="today-hint" id="today-hint"></div>
+        <div class="diary-filters">
+          <div class="day-selector" id="week-selector-wrap" style="display:none;"><label>Неделя:</label><select id="diary-week-select"></select></div>
+          <div class="day-selector"><label>День недели:</label><select id="diary-day-select"></select></div>
+        </div>
+        <div id="lessons-list"></div>
+        <div class="empty-state" id="empty-state" style="display:none;"><span class="emoji">🗓️</span><span id="empty-text">Расписание на этот день пока не заполнено.</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const WEEKDAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+let currentUser = null;
+let users = [];
+let diaryData = { days: 5, weeks: 1, schedule: {} };
+let activeDay = WEEKDAYS[0];
+let activeWeek = 1;
+let currentName = '';
+let currentPicture = '';
+
+const els = {
+  appHeader: document.getElementById('app-header'),
+  userAvatar: document.getElementById('user-avatar'),
+  userName: document.getElementById('user-name'),
+  formLogin: document.getElementById('form-login'),
+  formRegister: document.getElementById('form-register'),
+  tabLogin: document.getElementById('tab-login'),
+  tabRegister: document.getElementById('tab-register'),
+  daysPicker: document.getElementById('days-picker'),
+  weeksPicker: document.getElementById('weeks-picker'),
+  anchorPicker: document.getElementById('anchor-picker'),
+  anchorBlock: document.getElementById('anchor-block'),
+  setupHint: document.getElementById('setup-hint'),
+  btnNextSchedule: document.getElementById('btn-next-schedule'),
+  weekNav: document.getElementById('week-nav'),
+  daysNav: document.getElementById('days-nav'),
+  dayEditor: document.getElementById('day-editor'),
+  btnSaveSchedule: document.getElementById('btn-save-schedule'),
+  diaryWeekSelect: document.getElementById('diary-week-select'),
+  weekSelectorWrap: document.getElementById('week-selector-wrap'),
+  diaryDaySelect: document.getElementById('diary-day-select'),
+  lessonsList: document.getElementById('lessons-list'),
+  emptyState: document.getElementById('empty-state')
+};
+
+function plural(n, one, few, many){
+  const n10 = n % 10, n100 = n % 100;
+  if(n10 === 1 && n100 !== 11) return one;
+  if(n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return few;
+  return many;
+}
+
+function normalizeEmail(v){
+  return String(v||'').trim().toLowerCase();
+}
+
+function isValidEmail(v){
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+}
+
+// Password hashing: PBKDF2-SHA-256 with a unique random salt (Web Crypto API)
+const PBKDF2_ITERATIONS = 100000;
+
+function hasCrypto(){
+  return !!(window.crypto && window.crypto.subtle && window.crypto.getRandomValues);
+}
+
+function bytesToHex(bytes){
+  return Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function hexToBytes(hex){
+  const out = new Uint8Array(hex.length/2);
+  for(let i=0;i<out.length;i++) out[i] = parseInt(hex.substr(i*2,2),16);
+  return out;
+}
+
+async function hashPassword(password, saltHex){
+  if(!hasCrypto()) throw new Error(' crypto-unavailable');
+  const salt = hexToBytes(saltHex);
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name:'PBKDF2', salt: salt, iterations: PBKDF2_ITERATIONS, hash:'SHA-256' },
+    key, 256
+  );
+  return bytesToHex(bits);
+}
+
+function makeSalt(){
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  return bytesToHex(salt);
+}
+
+function getCurrentDayIndex(){
+  const now = new Date();
+  const day = now.getDay(); // 0=Sunday, 1=Monday, ..., 6=Saturday
+  // Convert to Monday=0
+  return (day + 6) % 7;
+}
+
+function getCurrentISOWeek(){
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 1);
+  const jan4 = new Date(now.getFullYear(), 0, 4);
+  const rs = Math.floor((((now - start) / 86400000) + start.getDay() + 1) / 7);
+  const gs = Math.floor((((jan4 - start) / 86400000) + jan4.getDay() + 1) / 7);
+  return rs - gs + (jan4.getDay() <= 1 ? 1 : 0);
+}
+
+// Get a stable week number that works across year boundaries (ISO week-year)
+function getWeekSerial(){
+  const now = new Date();
+  const day = (now.getDay()+6)%7; // Monday=0
+  const thursday = new Date(now.getFullYear(), now.getMonth(), now.getDate()-day+3);
+  return Math.floor(thursday.getTime()/86400000); // days since epoch, changes every Monday
+}
+
+// Compute current week (1 or 2) based on the anchor chosen when the diary was created
+function getCurrentWeekNum(weeksMode, anchorWeek, anchorSerial){
+  if(weeksMode === 1) return 1;
+  const currentSerial = getWeekSerial();
+  // If no anchor, fall back to ISO week parity
+  if(anchorWeek === undefined || anchorSerial === undefined){
+    return getCurrentISOWeek() % 2 === 1 ? 1 : 2;
+  }
+  const diff = Math.abs(currentSerial - anchorSerial);
+  return diff % 2 === 0 ? anchorWeek : (anchorWeek === 1 ? 2 : 1);
+}
+
+function init(){
+  users = JSON.parse(localStorage.getItem('diary_users') || '[]');
+  const session = JSON.parse(localStorage.getItem('diary_session') || 'null');
+  const storedUser = localStorage.getItem('diary_current_user');
+  if(storedUser){
+    currentUser = storedUser;
+    currentName = (session && session.name) ? session.name : storedUser;
+    currentPicture = (session && session.picture) ? session.picture : '';
+    setHeaderUser();
+    bindEvents();
+    renderDaysPicker();
+    renderWeeksPicker();
+    const diaries = JSON.parse(localStorage.getItem('diary_lists_'+currentUser) || '[]');
+    if(diaries.length === 0){
+      // No diaries - show setup to create first one
+      showPage('setup');
+    } else {
+      // Open last used diary
+      const lastKey = localStorage.getItem('diary_last_'+currentUser);
+      const target = diaries.find(d=>d.key===lastKey) || diaries[0];
+      openDiary(target.key);
+    }
+  } else {
+    bindEvents();
+    showPage('auth');
+  }
+}
+
+function beginSession(userId, name, picture, diaryKey){
+  currentUser = userId;
+  currentName = name || userId;
+  currentPicture = picture || '';
+  localStorage.setItem('diary_current_user', currentUser);
+  localStorage.setItem('diary_session', JSON.stringify({ user: currentUser, name: currentName, picture: currentPicture }));
+  setHeaderUser();
+  const diaries = JSON.parse(localStorage.getItem('diary_lists_'+currentUser) || '[]');
+  if(diaryKey || diaries.length > 0){
+    const target = diaryKey || diaries[0].key;
+    openDiary(target);
+  } else {
+    // No diaries yet - show setup
+    diaryData = { days: 5, weeks: 1, schedule: {}, activeWeek: 1, activeDay: WEEKDAYS[getCurrentDayIndex()] };
+    renderDaysPicker();
+    renderWeeksPicker();
+    showPage('setup');
+  }
+}
+
+function setHeaderUser(){
+  if(els.userName) els.userName.textContent = currentName || currentUser || 'Пользователь';
+  if(els.userAvatar){
+    if(currentPicture){
+      els.userAvatar.textContent = '';
+      els.userAvatar.style.backgroundImage = 'url("' + currentPicture.replace(/"/g,'%22') + '")';
+      els.userAvatar.title = currentName || currentUser || '';
+    } else {
+      els.userAvatar.style.backgroundImage = '';
+      els.userAvatar.textContent = currentUser ? (currentName || currentUser).charAt(0).toUpperCase() : '📓';
+    }
+  }
+  if(els.appHeader) els.appHeader.style.display = 'flex';
+}
+
+function bindEvents(){
+  if(els.tabLogin) els.tabLogin.addEventListener('click',()=>switchTab('login'));
+  if(els.tabRegister) els.tabRegister.addEventListener('click',()=>switchTab('register'));
+
+  const showPolicy = document.getElementById('show-policy');
+  if(showPolicy) showPolicy.addEventListener('click',()=>{
+    const policy = document.getElementById('policy');
+    if(!policy) return;
+    policy.open = true;
+    policy.scrollIntoView({block:'nearest'});
+  });
+
+  document.querySelectorAll('.delete-account-btn').forEach(btn=>btn.addEventListener('click',deleteAccount));
+
+  if(els.formLogin) els.formLogin.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const email = normalizeEmail(document.getElementById('login-email').value);
+    const pass = document.getElementById('login-pass').value;
+    if(!isValidEmail(email)) return alert('Введите корректный Gmail');
+    if(!pass) return alert('Введите пароль');
+    if(!hasCrypto()) return alert('Браузер запретил шифрование на этом адресе. Откройте страницу через localhost или локальный файл.');
+    const found = users.find(u=>u.username===email);
+    if(!found) return alert('Аккаунт с таким Gmail не найден. Сначала зарегистрируйтесь.');
+    try {
+      let ok = false;
+      if(found.passwordHash){
+        ok = (await hashPassword(pass, found.salt)) === found.passwordHash;
+      } else if(typeof found.password === 'string'){
+        // Migration of accounts created before hashing was added
+        if(found.password === pass){
+          ok = true;
+          const salt = makeSalt();
+          found.passwordHash = await hashPassword(pass, salt);
+          found.salt = salt;
+          found.iterations = PBKDF2_ITERATIONS;
+          delete found.password;
+          saveUsers();
+        }
+      }
+      if(!ok) return alert('Неверный пароль');
+      beginSession(email, found.name || email.split('@')[0], found.picture || '');
+    } catch(err){
+      alert('Не удалось проверить пароль. Попробуйте ещё раз.');
+    }
+  });
+
+  if(els.formRegister) els.formRegister.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const name = document.getElementById('reg-name').value.trim();
+    const email = normalizeEmail(document.getElementById('reg-email').value);
+    const pass = document.getElementById('reg-pass').value;
+    if(!name) return alert('Введите ваше имя');
+    if(!isValidEmail(email)) return alert('Введите корректный Gmail');
+    if(!pass) return alert('Введите пароль');
+    const consent = document.getElementById('reg-consent');
+    if(!consent || !consent.checked) return alert('Для регистрации нужно согласие на обработку персональных данных.');
+    const ageOk = document.getElementById('reg-age');
+    if(!ageOk || !ageOk.checked) return alert('Подтвердите возраст: до 14 лет регистрация возможна только с согласия родителя или опекуна.');
+    if(users.find(u=>u.username===email)) return alert('Этот Gmail уже зарегистрирован. Войдите.');
+    if(!hasCrypto()) return alert('Браузер запретил шифрование на этом адресе. Откройте страницу через localhost или локальный файл.');
+    try {
+      const salt = makeSalt();
+      const passwordHash = await hashPassword(pass, salt);
+      users.push({
+        username: email,
+        name: name,
+        passwordHash: passwordHash,
+        salt: salt,
+        iterations: PBKDF2_ITERATIONS,
+        consent: true,
+        consentDate: new Date().toISOString(),
+        policyVersion: 1,
+        ageConfirmed: true,
+        gmail: true
+      });
+      saveUsers();
+      alert('Регистрация прошла успешно! Теперь войдите по Gmail и паролю.');
+      switchTab('login');
+      document.getElementById('login-email').value = email;
+      document.getElementById('login-pass').value = '';
+    } catch(err){
+      alert('Не удалось сохранить аккаунт. Попробуйте ещё раз.');
+    }
+  });
+
+  if(els.daysPicker) els.daysPicker.addEventListener('click',e=>{
+    const btn = e.target.closest('.day-btn');
+    if(!btn) return;
+    document.querySelectorAll('.day-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    diaryData.days = parseInt(btn.dataset.days,10);
+    updateSetupHint();
+  });
+
+  if(els.weeksPicker) els.weeksPicker.addEventListener('click',e=>{
+    const btn = e.target.closest('.week-btn');
+    if(!btn) return;
+    els.weeksPicker.querySelectorAll('.week-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    diaryData.weeks = parseInt(btn.dataset.weeks,10) || 1;
+    updateSetupHint();
+    renderAnchorPicker();
+  });
+  
+  if(els.anchorPicker) els.anchorPicker.addEventListener('click',e=>{
+    const btn = e.target.closest('.week-btn');
+    if(!btn) return;
+    els.anchorPicker.querySelectorAll('.week-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    diaryData.activeWeek = parseInt(btn.dataset.week,10) || 1;
+  });
+
+  const btnNext = document.getElementById('btn-next-schedule');
+  if(btnNext) btnNext.addEventListener('click',()=>{
+    if(!diaryData.days) return alert('Выберите количество дней обучения');
+    saveDiary();
+    initScheduleDays();
+    showPage('schedule');
+  });
+
+  if(els.weekNav) els.weekNav.addEventListener('click',e=>{
+    const tab = e.target.closest('.week-tab');
+    if(!tab) return;
+    activeWeek = parseInt(tab.dataset.week,10) || 1;
+    els.weekNav.querySelectorAll('.week-tab').forEach(t=>t.classList.toggle('active', t===tab));
+    renderDayEditor();
+  });
+
+  if(els.daysNav) els.daysNav.addEventListener('click',e=>{
+    const tab = e.target.closest('.day-tab');
+    if(!tab) return;
+    activeDay = tab.dataset.day;
+    document.querySelectorAll('.day-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    renderDayEditor();
+  });
+
+  if(els.dayEditor) els.dayEditor.addEventListener('click',e=>{
+    if(e.target.id==='btn-add-lesson'){ addLessonField(); }
+    if(e.target.classList.contains('remove-lesson')){ e.target.closest('.lesson-row').remove(); }
+  });
+
+  const btnSave = document.getElementById('btn-save-schedule');
+  if(btnSave) btnSave.addEventListener('click',saveScheduleFromEditor);
+  if(els.diaryDaySelect) els.diaryDaySelect.addEventListener('change',e=>{ activeDay = e.target.value; renderDiaryDay(); });
+  if(els.diaryWeekSelect) els.diaryWeekSelect.addEventListener('change',e=>{ activeWeek = parseInt(e.target.value,10) || 1; renderDiaryDay(); });
+
+  const btnBackSetup = document.getElementById('btn-back-setup');
+  if(btnBackSetup) btnBackSetup.addEventListener('click',()=>showPage('setup'));
+  const btnBackAuth = document.getElementById('btn-back-auth');
+  if(btnBackAuth) btnBackAuth.addEventListener('click',()=>showPage('auth'));
+  const btnLogout = document.getElementById('btn-logout');
+  if(btnLogout) btnLogout.addEventListener('click',logout);
+  const btnLogout2 = document.getElementById('btn-logout2');
+  if(btnLogout2) btnLogout2.addEventListener('click',logout);
+  const btnEdit = document.getElementById('btn-edit-schedule');
+  if(btnEdit) btnEdit.addEventListener('click',()=>{ initScheduleDays(activeWeek, activeDay); showPage('schedule'); });
+  const showReg = document.getElementById('show-register');
+  if(showReg) showReg.addEventListener('click',()=>switchTab('register'));
+  const showLog = document.getElementById('show-login');
+  if(showLog) showLog.addEventListener('click',()=>switchTab('login'));
+
+  // New diary button and setup flow
+  bindNewDiaryButton();
+  
+  const btnSaveSetup = document.getElementById('btn-save-setup');
+  if(btnSaveSetup) btnSaveSetup.addEventListener('click', createNewDiary);
+  
+  const btnCancelSetup = document.getElementById('btn-cancel-setup');
+  if(btnCancelSetup) btnCancelSetup.addEventListener('click',()=>showPage('list'));
+  
+  const btnDiaries = document.getElementById('btn-diaries');
+  if(btnDiaries) btnDiaries.addEventListener('click',()=>{ renderDiaryList(); showPage('list'); });
+}
+
+// Save diary metadata (list of diaries)
+function saveDiaryMeta(){
+  const diariesKey = 'diary_lists_' + currentUser;
+  let diaries = JSON.parse(localStorage.getItem(diariesKey) || '[]');
+  const existingIdx = diaries.findIndex(d => d.key === diaryData._key);
+  const entry = {
+    key: diaryData._key,
+    name: diaryData._name || 'Новый дневник',
+    weeks: diaryData.weeks,
+    created: diaries.length > 0 ? diaries[diaries.length-1].created : new Date().toLocaleDateString(),
+    activeWeek: diaryData.activeWeek,
+    activeDay: diaryData.activeDay
+  };
+  if(existingIdx >= 0){
+    diaries[existingIdx] = entry;
+  } else {
+    diaries.push(entry);
+  }
+  localStorage.setItem(diariesKey, JSON.stringify(diaries));
+}
+
+// Render the list of diaries
+function renderDiaryList(){
+  const diariesKey = 'diary_lists_' + currentUser;
+  const diaries = JSON.parse(localStorage.getItem(diariesKey) || '[]');
+  const el = document.getElementById('diary-items');
+  const empty = document.getElementById('list-empty');
+  if(!el || !empty) return;
+  if(diaries.length === 0){
+    el.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  el.innerHTML = diaries.map((d, i)=>`
+    <div class="diary-item" data-key="${d.key}" onclick="openDiary('${d.key}')">
+      <div class="diary-item-name">${esc(d.name)}</div>
+      <div class="diary-item-meta">${d.weeks} неделя${d.weeks>1?'и':''}, ${d.days || 5} дней</div>
+      <div class="diary-item-actions">
+        <button class="btn btn-sm" onclick="openDiary('${d.key}')">Открыть</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteDiary('${d.key}')">Удалить</button>
+      </div>
+    </div>
+  `).join('');
+
+// Highlight active diary
+  const activeKey = document.querySelector('.diary-item.active')?.dataset.key;
+  if(activeKey){
+    document.querySelectorAll('.diary-item').forEach(el=>el.classList.remove('active'));
+    el.querySelector('.diary-item').classList.add('active');
+  }
+}
+
+// Create a new diary from the setup form
+function createNewDiary(){
+  const nameEl = document.getElementById('diary-name');
+  const name = nameEl && nameEl.value.trim() ? nameEl.value.trim() : 'Мой дневник';
+  
+  const days = diaryData.days || 5;
+  const weeks = diaryData.weeks || 1;
+  // The week chosen in the form is the anchor (current week at creation)
+  const anchorWeek = diaryData.activeWeek || getCurrentWeekNum(weeks);
+  const anchorSerial = getWeekSerial();
+  const weekNum = getCurrentWeekNum(weeks, anchorWeek, anchorSerial);
+  
+  // Generate a unique key
+  const diaryKey = 'd' + Date.now();
+  
+  // Initialize diary data
+  diaryData = {
+    days: days,
+    weeks: weeks,
+    schedule: {},
+    anchorWeek: anchorWeek,
+    anchorSerial: anchorSerial,
+    activeWeek: weekNum,
+    activeDay: WEEKDAYS[getCurrentDayIndex()],
+    _key: diaryKey,
+    _name: name
+  };
+  
+  // Keep global state in sync with the new diary
+  activeWeek = weekNum;
+  activeDay = WEEKDAYS[getCurrentDayIndex()];
+  if(WEEKDAYS.indexOf(activeDay) >= days) activeDay = WEEKDAYS[0];
+  
+  // Save
+  saveDiary();
+  renderDiaryList();
+  showPage('schedule');
+  initScheduleDays(activeWeek, activeDay);
+}
+
+// Delete a diary
+function deleteDiary(key){
+  if(!confirm('Удалить этот дневник?')) return;
+  const diariesKey = 'diary_lists_' + currentUser;
+  let diaries = JSON.parse(localStorage.getItem(diariesKey) || '[]');
+  diaries = diaries.filter(d => d.key !== key);
+  localStorage.setItem(diariesKey, JSON.stringify(diaries));
+  localStorage.removeItem('diary_data_' + currentUser + '_' + key);
+  renderDiaryList();
+  if(!document.querySelector('.diary-item.active')){
+    document.getElementById('list-empty').style.display = 'block';
+  }
+  renderDiarySelect();
+}
+
+// Open a diary
+function openDiary(key){
+  const diariesKey = 'diary_lists_' + currentUser;
+  let diaries = JSON.parse(localStorage.getItem(diariesKey) || '[]');
+  const diary = diaries.find(d => d.key === key);
+  if(!diary) return;
+  
+  // Remember last opened diary
+  localStorage.setItem('diary_last_' + currentUser, key);
+  
+  // Load the diary data
+  const data = JSON.parse(localStorage.getItem('diary_data_' + currentUser + '_' + key) || '{}');
+  const schedule = {};
+  Object.keys(data.schedule||{}).forEach(k=>{
+    const skey = k.indexOf('|')>-1 ? k : '1|'+k;
+    schedule[skey] = Array.isArray(data.schedule[k]) ? data.schedule[k] : [];
+  });
+  diaryData = { days: data.days || 5, weeks: data.weeks === 2 ? 2 : 1, schedule: schedule, activeWeek: 1, activeDay: WEEKDAYS[0], _key: key, _name: diary.name };
+  
+  // Auto-select day of week from calendar
+  const dayIdx = getCurrentDayIndex();
+  activeDay = WEEKDAYS[dayIdx];
+  if(WEEKDAYS.indexOf(activeDay) >= diaryData.days) activeDay = WEEKDAYS[0];
+  
+  // Auto-determine week from calendar using the anchor saved at creation
+  activeWeek = getCurrentWeekNum(diaryData.weeks, data.anchorWeek, data.anchorSerial);
+  diaryData.activeWeek = activeWeek;
+  diaryData.activeDay = activeDay;
+  
+  // Highlight active diary
+  document.querySelectorAll('.diary-item').forEach(item=>item.classList.remove('active'));
+  const activeEl = document.querySelector('.diary-item[data-key="'+key+'"]');
+  if(activeEl) activeEl.classList.add('active');
+  
+  // Update diary title
+  const titleEl = document.getElementById('diary-title');
+  if(titleEl) titleEl.textContent = diary.name || 'Дневник';
+  
+  renderDiarySelect();
+  showPage('diary');
+}
+
+// Bind the new diary button
+function bindNewDiaryButton(){
+  const btn = document.getElementById('btn-new-diary');
+  if(btn) btn.addEventListener('click',()=>{
+    // Reset the setup form for a new diary
+    diaryData = { days: 5, weeks: 1, activeWeek: 1, activeDay: WEEKDAYS[getCurrentDayIndex()], schedule: {} };
+    const nameEl = document.getElementById('diary-name');
+    if(nameEl) nameEl.value = '';
+    document.getElementById('setup-title').textContent = 'Новый дневник';
+    document.getElementById('setup-subtitle').textContent = 'Название и параметры расписания';
+    document.getElementById('setup-hint').textContent = 'Выберите количество учебных дней';
+    document.getElementById('btn-save-setup').textContent = 'Создать и заполнить расписание';
+    renderDaysPicker();
+    renderWeeksPicker();
+    showPage('setup');
+  });
+}
+
+function switchTab(tab){
+  const isLogin = tab==='login';
+  const fl = document.getElementById('form-login');
+  const fr = document.getElementById('form-register');
+  if(fl) fl.classList.toggle('active',isLogin);
+  if(fr) fr.classList.toggle('active',!isLogin);
+  if(els.tabLogin) els.tabLogin.classList.toggle('active',isLogin);
+  if(els.tabRegister) els.tabRegister.classList.toggle('active',!isLogin);
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const el = document.getElementById('page-' + id) || document.getElementById(id);
+  if(el) el.classList.add('active');
+}
+
+function saveUsers(){ localStorage.setItem('diary_users',JSON.stringify(users)); }
+function saveDiary(){
+  if(!currentUser) return;
+  const dataKey = diaryData._key || 'current';
+  localStorage.setItem('diary_data_' + currentUser + '_' + dataKey, JSON.stringify(diaryData));
+  saveDiaryMeta();
+}
+function loadDiary(key){
+  const dataKey = key || 'current';
+  const raw = JSON.parse(localStorage.getItem('diary_data_' + currentUser + '_' + dataKey) || '{}');
+  const schedule = {};
+  const src = raw.schedule || {};
+  Object.keys(src).forEach(k=>{
+    const key = k.indexOf('|') > -1 ? k : '1|' + k;
+    schedule[key] = Array.isArray(src[k]) ? src[k] : [];
+  });
+  diaryData = { days: raw.days, weeks: raw.weeks, schedule: schedule, activeWeek: raw.activeWeek, activeDay: raw.activeDay, anchorWeek: raw.anchorWeek, anchorSerial: raw.anchorSerial, _key: raw._key, _name: raw._name };
+  // Auto-determine current week from calendar if not set
+  if(diaryData.weeks === 2 && diaryData.activeWeek === undefined){
+    diaryData.activeWeek = getCurrentWeekNum(2, raw.anchorWeek, raw.anchorSerial);
+  }
+}
+
+function logout(){
+  currentUser = null;
+  currentName = '';
+  currentPicture = '';
+  diaryData = { days: 5, weeks: 1, schedule: {} };
+  activeWeek = 1;
+  activeDay = WEEKDAYS[0];
+  localStorage.removeItem('diary_current_user');
+  localStorage.removeItem('diary_session');
+  if(els.appHeader) els.appHeader.style.display = 'none';
+  showPage('auth');
+  if(els.formLogin) els.formLogin.reset();
+  if(els.formRegister) els.formRegister.reset();
+}
+
+// Delete the account and every piece of data belonging to it (right to erasure / withdrawal of consent)
+function deleteAccount(){
+  if(!currentUser) return;
+  const email = currentUser;
+  if(!confirm('Удалить аккаунт ' + email + ' и все дневники? Это действие нельзя отменить.')) return;
+  Object.keys(localStorage).forEach(k=>{
+    if(k === 'diary_data_' + email || k.startsWith('diary_data_' + email + '_')) localStorage.removeItem(k);
+  });
+  localStorage.removeItem('diary_lists_' + email);
+  localStorage.removeItem('diary_last_' + email);
+  users = users.filter(u=>u.username !== email);
+  saveUsers();
+  logout();
+  alert('Аккаунт и все данные удалены.');
+}
+
+function updateSetupHint(){
+  if(!els.setupHint) return;
+  const n = diaryData.days;
+  if(!n){ els.setupHint.textContent = 'Выберите количество учебных дней'; return; }
+  const w = diaryData.weeks || 1;
+  els.setupHint.innerHTML = 'Выбрано: <b>' + n + '</b> ' + plural(n,'день','дня','дней') + ' · <b>' + w + '</b> ' + plural(w,'неделя','недели','недель');
+}
+
+function renderDaysPicker(){
+  if(!els.daysPicker) return;
+  els.daysPicker.innerHTML = '';
+  for(let d=3; d<=7; d++){
+    const btn = document.createElement('button');
+    btn.type='button';
+    btn.className='day-btn'+(d===diaryData.days?' active':'');
+    btn.dataset.days=d;
+    btn.innerHTML = '<b>'+d+'</b><span>'+plural(d,'день','дня','дней')+'</span>';
+    els.daysPicker.appendChild(btn);
+  }
+  updateSetupHint();
+}
+
+function renderWeeksPicker(){
+  if(!els.weeksPicker) return;
+  els.weeksPicker.innerHTML = '';
+  [1,2].forEach(w=>{
+    const btn = document.createElement('button');
+    btn.type='button';
+    btn.className='week-btn'+(w===(diaryData.weeks||1)?' active':'');
+    btn.dataset.weeks=w;
+    btn.innerHTML = '<b>'+w+'</b><span>'+plural(w,'неделя','недели','недель')+'</span>';
+    els.weeksPicker.appendChild(btn);
+  });
+  renderAnchorPicker();
+  updateSetupHint();
+}
+
+function renderAnchorPicker(){
+  if(!els.anchorPicker || !els.anchorBlock) return;
+  if((diaryData.weeks||1) < 2){
+    els.anchorBlock.style.display = 'none';
+    return;
+  }
+  els.anchorBlock.style.display = 'block';
+  els.anchorPicker.innerHTML = '';
+  const autoWeek = getCurrentISOWeek() % 2 === 1 ? 1 : 2;
+  [1,2].forEach(w=>{
+    const btn = document.createElement('button');
+    btn.type='button';
+    btn.className='week-btn'+(w===(diaryData.activeWeek||autoWeek)?' active':'');
+    btn.dataset.week=w;
+    btn.innerHTML = '<b>Неделя '+w+'</b><span>'+(w===autoWeek?'сейчас по календарю':'')+'</span>';
+    els.anchorPicker.appendChild(btn);
+  });
+}
+
+function scheduleKey(week, day){
+  const w = ((week === undefined ? activeWeek : week) === 2) ? 2 : 1;
+  return w + '|' + (day || activeDay);
+}
+
+function initScheduleDays(week, day){
+  const count = diaryData.days || 5;
+  activeWeek = (week === 2 && diaryData.weeks === 2) ? 2 : 1;
+  activeDay = (day && WEEKDAYS.indexOf(day) > -1 && WEEKDAYS.indexOf(day) < count) ? day : WEEKDAYS[0];
+  renderWeekNav();
+  if(els.daysNav) els.daysNav.innerHTML='';
+  for(let i=0;i<count;i++){
+    const tab = document.createElement('button');
+    tab.type='button';
+    tab.className='day-tab'+(WEEKDAYS[i]===activeDay?' active':'');
+    tab.dataset.day=WEEKDAYS[i];
+    tab.textContent=WEEKDAYS[i];
+    if(els.daysNav) els.daysNav.appendChild(tab);
+  }
+  renderDayEditor();
+}
+
+function renderWeekNav(){
+  if(!els.weekNav) return;
+  els.weekNav.innerHTML='';
+  if((diaryData.weeks || 1) < 2){ els.weekNav.style.display='none'; return; }
+  els.weekNav.style.display='flex';
+  [1,2].forEach(w=>{
+    const btn = document.createElement('button');
+    btn.type='button';
+    btn.className='week-tab'+(w===activeWeek?' active':'');
+    btn.dataset.week=w;
+    btn.textContent='Неделя '+w;
+    els.weekNav.appendChild(btn);
+  });
+}
+
+function renderDayEditor(){
+  if(!els.dayEditor) return;
+  els.dayEditor.innerHTML='';
+  const lessons = diaryData.schedule[scheduleKey()]||[];
+  const hoursWrap = document.createElement('div');
+  hoursWrap.className='field';
+  let optionsHtml='';
+  const selCount = Math.max(lessons.length,1);
+  for(let i=1;i<=8;i++){
+    optionsHtml += '<option value="'+i+'" '+(i===selCount?'selected':'')+'>'+i+' '+plural(i,'урок/пара','урока/пары','уроков/пар')+'</option>';
+  }
+  hoursWrap.innerHTML = '<label>Количество уроков/пар</label><select id="hours-count">'+optionsHtml+'</select>';
+  els.dayEditor.appendChild(hoursWrap);
+
+  const head = document.createElement('div');
+  head.className='lesson-head';
+  head.innerHTML = '<span>Время</span><span>Предмет</span><span>Кабинет</span><span>Преподаватель</span><span></span>';
+  els.dayEditor.appendChild(head);
+
+  const container = document.createElement('div');
+  container.className='lessons-container';
+  lessons.forEach((lesson,idx)=>{ container.appendChild(createLessonRow(idx,lesson)); });
+  if(container.children.length===0){ container.appendChild(createLessonRow(0)); }
+  els.dayEditor.appendChild(container);
+
+  const addBtn = document.createElement('button');
+  addBtn.type='button';
+  addBtn.id='btn-add-lesson';
+  addBtn.className='add-lesson';
+  addBtn.textContent='+ Добавить урок/пару';
+  els.dayEditor.appendChild(addBtn);
+
+  const hrs = document.getElementById('hours-count');
+  if(hrs) hrs.addEventListener('change',()=>{ setLessonRowCount(parseInt(hrs.value,10)); });
+}
+
+function setLessonRowCount(n){
+  const container = els.dayEditor.querySelector('.lessons-container');
+  if(!container) return;
+  const current = container.querySelectorAll('.lesson-row').length;
+  if(n>current){
+    for(let i=current;i<n;i++){ container.appendChild(createLessonRow(i)); }
+  } else if(n<current){
+    const rows = container.querySelectorAll('.lesson-row');
+    for(let i=current-1;i>=n;i--){ rows[i].remove(); }
+  }
+}
+
+function esc(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function createLessonRow(idx,data){
+  data = data || {};
+  const div = document.createElement('div');
+  div.className='lesson-row';
+  div.innerHTML =
+    '<input type="time" class="lesson-time" value="'+esc(data.time)+'" placeholder="Время">' +
+    '<input type="text" class="lesson-subject" value="'+esc(data.subject)+'" placeholder="Предмет">' +
+    '<input type="text" class="lesson-room" value="'+esc(data.room)+'" placeholder="Кабинет">' +
+    '<input type="text" class="lesson-teacher" value="'+esc(data.teacher)+'" placeholder="Преподаватель">' +
+    '<button type="button" class="remove-lesson" title="Удалить урок/пару">×</button>';
+  return div;
+}
+
+function addLessonField(){
+  if(!els.dayEditor) return;
+  const container = els.dayEditor.querySelector('.lessons-container');
+  if(!container) return;
+  const row = createLessonRow(container.children.length);
+  container.appendChild(row);
+}
+
+function saveScheduleFromEditor(){
+  if(!els.dayEditor) return;
+  const rows = els.dayEditor.querySelectorAll('.lesson-row');
+  const lessons = [];
+  rows.forEach(row=>{
+    const lesson = {
+      time: row.querySelector('.lesson-time').value,
+      subject: row.querySelector('.lesson-subject').value.trim(),
+      room: row.querySelector('.lesson-room').value.trim(),
+      teacher: row.querySelector('.lesson-teacher').value.trim()
+    };
+    if(lesson.time || lesson.subject || lesson.room || lesson.teacher) lessons.push(lesson);
+  });
+  diaryData.schedule[scheduleKey()] = lessons;
+  saveDiary();
+  renderDiarySelect();
+  showPage('diary');
+  window.scrollTo(0,0);
+}
+
+function renderDiarySelect(){
+  const count = diaryData.days || 5;
+  const weeks = diaryData.weeks === 2 ? 2 : 1;
+  if(activeWeek > weeks) activeWeek = 1;
+  if(WEEKDAYS.indexOf(activeDay) >= count) activeDay = WEEKDAYS[0];
+
+  if(els.weekSelectorWrap) els.weekSelectorWrap.style.display = weeks === 2 ? 'flex' : 'none';
+  if(els.diaryWeekSelect){
+    els.diaryWeekSelect.innerHTML = '';
+    for(let w=1; w<=weeks; w++){
+      const opt = document.createElement('option');
+      opt.value = w;
+      opt.textContent = 'Неделя ' + w;
+      els.diaryWeekSelect.appendChild(opt);
+    }
+    els.diaryWeekSelect.value = String(activeWeek);
+  }
+  if(els.diaryDaySelect){
+    els.diaryDaySelect.innerHTML = '';
+    for(let i=0;i<count;i++){
+      const opt = document.createElement('option');
+      opt.value = WEEKDAYS[i];
+      opt.textContent = WEEKDAYS[i];
+      els.diaryDaySelect.appendChild(opt);
+    }
+    els.diaryDaySelect.value = activeDay;
+  }
+  
+  // Show today's hint
+  const todayHint = document.getElementById('today-hint');
+  if(todayHint){
+    const todayName = WEEKDAYS[getCurrentDayIndex()];
+    const todayWeek = getCurrentWeekNum(diaryData.weeks, diaryData.anchorWeek, diaryData.anchorSerial);
+    const isToday = (activeDay === todayName && activeWeek === todayWeek);
+    let parts = ['Сегодня: <b>' + todayName + '</b>'];
+    if(diaryData.weeks === 2) parts.push('неделя <b>' + todayWeek + '</b>');
+    if(isToday){
+      parts.push('<span class="badge-today">✓ выбран сегодняшний день</span>');
+    } else {
+      parts.push('<button class="btn btn-outline btn-sm" id="btn-goto-today">К сегодняшнему дню</button>');
+    }
+    todayHint.innerHTML = parts.join(' · ');
+    const gotoBtn = document.getElementById('btn-goto-today');
+    if(gotoBtn) gotoBtn.addEventListener('click',()=>{
+      activeDay = WEEKDAYS[getCurrentDayIndex()];
+      activeWeek = getCurrentWeekNum(diaryData.weeks, diaryData.anchorWeek, diaryData.anchorSerial);
+      renderDiarySelect();
+    });
+  }
+  
+  renderDiaryDay();
+}
+
+function renderDiaryDay(){
+  if(!els.lessonsList || !els.emptyState) return;
+  const lessons = diaryData.schedule[scheduleKey()] || [];
+  els.lessonsList.innerHTML = '';
+  if(lessons.length === 0){
+    els.emptyState.style.display = 'block';
+    return;
+  }
+  els.emptyState.style.display = 'none';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'table-wrap';
+  const table = document.createElement('table');
+  table.className = 'dtable';
+  table.innerHTML = '<thead><tr><th class="num">№</th><th>Время</th><th>Предмет</th><th>Кабинет</th><th>Преподаватель</th></tr></thead>';
+  const tbody = document.createElement('tbody');
+  lessons.forEach((l, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td class="num">' + (i + 1) + '</td>' +
+      '<td class="time">' + (l.time ? esc(l.time) : '<span class="muted">—</span>') + '</td>' +
+      '<td class="subj">' + (l.subject ? esc(l.subject) : '<span class="muted">Без названия</span>') + '</td>' +
+      '<td>' + (l.room ? esc(l.room) : '<span class="muted">—</span>') + '</td>' +
+      '<td>' + (l.teacher ? esc(l.teacher) : '<span class="muted">—</span>') + '</td>';
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  els.lessonsList.appendChild(wrap);
+}
+
+init();
+</script>
+
+</body>
+</html>
